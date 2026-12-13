@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101216">
+  <meta name="description" content="Training Tracker — планы тренировок, статистика нагрузки, восстановление и спортивные новости.">
+  <title>Training Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <style>
+    :root{color-scheme:dark;--bg:#101216;--panel:#1b1f26;--panel2:#252b34;--muted:#aab1bd;--accent:#b6ff45;--red:#ff6262}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#fff;font-family:Inter,Arial,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+    .wrap{max-width:980px;margin:auto;padding:20px 0 42px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+    h1{font-size:clamp(25px,5vw,36px);margin:0;color:var(--accent);letter-spacing:1px}
+    .sub{color:var(--muted);font-size:12px;letter-spacing:2px;margin-top:5px}
+    .install{display:none}
+    nav{display:flex;gap:8px;overflow:auto;padding-bottom:8px;margin-bottom:14px}
+    nav button{white-space:nowrap;background:var(--panel2);color:#fff}
+    nav button.active{background:var(--accent);color:#111}
+    button{border:0;border-radius:10px;padding:12px 14px;font-weight:700;cursor:pointer;background:var(--accent);color:#111}
+    button.secondary{background:var(--panel2);color:#fff}
+    button.danger{background:#542d33;color:#ffb8b8}
+    button:disabled{opacity:.5}
+    .page{display:none}.page.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .card{background:var(--panel);padding:17px;border-radius:15px;margin:12px 0}
+    .stat{background:var(--panel2);padding:15px;border-radius:12px;min-width:0}
+    .stat span{font-size:12px;color:var(--muted)}
+    .stat strong{display:block;color:var(--accent);font-size:clamp(22px,4vw,30px);margin-top:7px;overflow-wrap:anywhere}
+    h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:0 0 8px}
+    .muted,small{color:var(--muted)}
+    label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #39414d;border-radius:9px;background:#252b34;color:white;font:inherit}
+    textarea{min-height:75px;resize:vertical}
+    .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .formgrid .full{grid-column:1/-1}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .row>*{flex:1}
+    .entry{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel2);padding:12px;border-radius:10px;margin:8px 0}
+    .entry .details{min-width:0;overflow-wrap:anywhere}
+    .entry strong{display:block}
+    .entry small{display:block;margin-top:4px}
+    .entry button{flex:0 0 auto;padding:9px 11px}
+    .day{border-top:1px solid #343b46;padding:12px 0}
+    .day:first-child{border-top:0}
+    .daytitle{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .tag{font-size:11px;color:var(--accent);background:#303b25;padding:4px 8px;border-radius:20px}
+    .news{padding:13px;background:var(--panel2);border-radius:11px;margin:9px 0}
+    .news a{color:var(--accent);font-weight:700;text-decoration:none}
+    .news small{display:block;margin-top:7px}
+    .notice{font-size:12px;color:var(--muted);line-height:1.5}
+    .bar{height:9px;background:#353c46;border-radius:20px;overflow:hidden;margin-top:8px}
+    .bar>i{display:block;height:100%;background:var(--accent);border-radius:20px}
+    .empty{color:var(--muted);padding:12px 0}
+    footer{text-align:center;color:#707987;font-size:11px;margin-top:24px}
+    @media(max-width:600px){.grid{grid-template-columns:1fr 1fr}.grid .stat:last-child{grid-column:1/-1}.formgrid{grid-template-columns:1fr}.formgrid .full{grid-column:auto}.wrap{padding-top:14px}header{align-items:flex-start}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>TRAINING TRACKER</h1><div class="sub">DISCIPLINE • STRENGTH • RECOVERY</div></div>
+    <button id="installBtn" class="install">Установить</button>
+  </header>
+
+  <nav>
+    <button class="active" data-page="dashboard">Обзор</button>
+    <button data-page="log">Активность</button>
+    <button data-page="plan">План</button>
+    <button data-page="news">Новости</button>
+    <button data-page="settings">Данные</button>
+  </nav>
+
+  <section id="dashboard" class="page active">
+    <div class="card">
+      <div class="row"><div><h2>Недельная статистика</h2><small id="weekRange"></small></div><div><label for="weekPicker">Выбрать дату</label><input id="weekPicker" type="date"></div></div>
+      <div class="grid">
+        <div class="stat"><span>Тренировки</span><strong id="trainingHours">0 ч</strong></div>
+        <div class="stat"><span>Отдых</span><strong id="restHours">0 ч</strong></div>
+        <div class="stat"><span>Всего записано</span><strong id="totalHours">0 ч</strong></div>
+      </div>
+      <div style="margin-top:15px"><div class="row"><small>Доля тренировок</small><small id="ratioLabel" style="text-align:right">0%</small></div><div class="bar"><i id="ratioBar" style="width:0%"></i></div></div>
+      <p class="notice">Отдых считается только по тем часам, которые ты сам добавил. Приложение не считает автоматически всё свободное от тренировок время.</p>
+    </div>
+    <div class="card"><h2>Последние записи</h2><div id="recentEntries" class="empty">Пока нет записей.</div></div>
+  </section>
+
+  <section id="log" class="page">
+    <div class="card">
+      <h2>Добавить активность</h2>
+      <form id="entryForm">
+        <label for="entryName">Название</label><input id="entryName" required maxlength="70" placeholder="Например, армрестлинг / сон">
+        <div class="formgrid">
+          <div><label for="entryType">Тип</label><select id="entryType"><option value="training">Тренировка</option><option value="rest">Отдых / восстановление</option></select></div>
+          <div><label for="entryCategory">Вид спорта / категория</label><select id="entryCategory"><option>Армрестлинг</option><option>Силовая</option><option>Футбол</option><option>Баскетбол</option><option>Бег / кардио</option><option>Единоборства</option><option>Теннис</option><option>Другое</option></select></div>
+          <div><label for="entryDate">Дата</label><input id="entryDate" type="date" required></div>
+          <div><label for="entryHours">Продолжительность (часы)</label><input id="entryHours" type="number" min="0.25" max="24" step="0.25" required placeholder="1.5"></div>
+          <div class="full"><label for="entryNote">Заметка (необязательно)</label><textarea id="entryNote" maxlength="300" placeholder="Самочувствие, упражнения, интенсивность..."></textarea></div>
+        </div>
+        <button type="submit" style="margin-top:12px;width:100%">Сохранить запись</button>
+      </form>
+    </div>
+    <div class="card"><h2>История активности</h2><div id="allEntries" class="empty">Записей пока нет.</div></div>
+  </section>
+
+  <section id="plan" class="page">
+    <div class="card">
+      <h2>Мой недельный план</h2>
+      <form id="planForm">
+        <div class="formgrid">
+          <div><label for="planDay">День недели</label><select id="planDay"><option>Понедельник</option><option>Вторник</option><option>Среда</option><option>Четверг</option><option>Пятница</option><option>Суббота</option><option>Воскресенье</option></select></div>
+          <div><label for="planTime">Время (необязательно)</label><input id="planTime" type="time"></div>
+          <div class="full"><label for="planTask">Задача / тренировка</label><input id="planTask" required maxlength="100" placeholder="Например, армрестлинг — техника и спарринг"></div>
+        </div>
+        <button type="submit" style="margin-top:12px;width:100%">Добавить в план</button>
+      </form>
+    </div>
+    <div class="card"><h2>Расписание</h2><div id="plansList" class="empty">План пока пуст.</div></div>
+  </section>
+
+  <section id="news" class="page">
+    <div class="card">
+      <div class="row"><div><h2>SPORTS NEWS</h2><small>Спортивные новости со всего мира</small></div><button id="refreshNews" class="secondary">Обновить</button></div>
+      <label for="sportFilter">Вид спорта</label>
+      <select id="sportFilter">
+        <option value="all">Все виды спорта</option><option value="football">Футбол</option><option value="armwrestling">Армрестлинг</option><option value="mma">MMA</option><option value="boxing">Бокс</option><option value="basketball">Баскетбол</option><option value="tennis">Теннис</option><option value="f1">Формула-1</option>
+      </select>
+      <p id="newsStatus" class="notice">Нажми «Обновить», чтобы загрузить свежие новости.</p>
+      <div id="newsList"></div>
+      <p class="notice">Новости предоставляются внешним RSS-сервисом. Доступность зависит от интернета и работы источника; заголовки и ссылки принадлежат издателям.</p>
+    </div>
+  </section>
+
+  <section id="settings" class="page">
+    <div class="card">
+      <h2>Данные на этом устройстве</h2>
+      <p class="notice">Твои записи сохраняются локально в браузере. У друга будет собственная отдельная статистика на его устройстве. Данные не синхронизируются между вами и не отправляются на сервер.</p>
+      <div class="row">
+        <button id="exportBtn" class="secondary">Экспортировать резервную копию</button>
+        <button id="importBtn" class="secondary">Импортировать копию</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+      <p class="notice">Экспорт создаёт JSON-файл с планом и записями. Храни его в надёжном месте.</p>
+    </div>
+    <div class="card">
+      <h2>Управление данными</h2>
+      <button id="clearBtn" class="danger">Удалить все мои данные</button>
+      <p class="notice">Это действие нельзя отменить. Сначала сделай резервную копию, если она нужна.</p>
+    </div>
+    <div class="card">
+      <h2>Установка</h2>
+      <p class="notice">Android: открой ссылку в Chrome и выбери «Установить приложение» или «Добавить на главный экран». iPhone: открой ссылку в Safari → «Поделиться» → «На экран Домой». Для установки нужен опубликованный HTTPS-адрес.</p>
+      <button id="installHelp" class="secondary">Как установить?</button>
+    </div>
+  </section>
+  <footer>TRAINING TRACKER • PERSONAL SPORTS LOG • v1.0</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const STORE = "trainingTracker_v1";
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  };
+  let state = loadState();
+  let deferredInstall = null;
+  let newsItems = [];
+
+  function loadState(){
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORE) || "{}");
+      return {entries:Array.isArray(parsed.entries)?parsed.entries:[], plans:Array.isArray(parsed.plans)?parsed.plans:[]};
+    } catch { return {entries:[],plans:[]}; }
+  }
+  function save(){ localStorage.setItem(STORE, JSON.stringify(state)); }
+  function safeText(value){ return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function fmtHours(n){ return `${Number(n.toFixed(2))} ч`; }
+  function weekBounds(dateStr){
+    const d = new Date(dateStr+"T12:00:00");
+    const day = (d.getDay()+6)%7;
+    d.setDate(d.getDate()-day);
+    const start = new Date(d), end = new Date(d); end.setDate(end.getDate()+6);
+    return [toISO(start),toISO(end)];
+  }
+  function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+  function render(){
+    const [start,end] = weekBounds($("weekPicker").value || todayISO());
+    const week = state.entries.filter(e=>e.date>=start && e.date<=end);
+    const training = week.filter(e=>e.type==="training").reduce((s,e)=>s+e.hours,0);
+    const rest = week.filter(e=>e.type==="rest").reduce((s,e)=>s+e.hours,0);
+    const total = training+rest;
+    $("trainingHours").textContent=fmtHours(training);
+    $("restHours").textContent=fmtHours(rest);
+    $("totalHours").textContent=fmtHours(total);
+    $("weekRange").textContent=`${start} — ${end}`;
+    const pct=total?Math.round(training/total*100):0;
+    $("ratioLabel").textContent=`${pct}%`;
+    $("ratioBar").style.width=pct+"%";
+    const sorted=[...week].sort((a,b)=>b.date.localeCompare(a.date));
+    $("recentEntries").innerHTML=sorted.length?sorted.slice(0,5).map(entryHTML).join(""):'<div class="empty">На этой неделе записей пока нет.</div>';
+    const all=[...state.entries].sort((a,b)=>b.date.localeCompare(a.date));
+    $("allEntries").innerHTML=all.length?all.map(entryHTML).join(""):'<div class="empty">Записей пока нет.</div>';
+    renderPlans();
+  }
+  function entryHTML(e){
+    return `<div class="entry"><div class="details"><strong>${safeText(e.name)} <span class="tag">${e.type==="training"?"Тренировка":"Отдых"}</span></strong><small>${safeText(e.date)} • ${safeText(e.category||"Другое")} • ${fmtHours(e.hours)}</small>${e.note?`<small>${safeText(e.note)}</small>`:""}</div><button class="danger" data-delete-entry="${safeText(e.id)}" aria-label="Удалить запись">✕</button></div>`;
+  }
+  function renderPlans(){
+    const days=["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
+    $("plansList").innerHTML=state.plans.length?days.map(day=>{
+      const items=state.plans.filter(p=>p.day===day);
+      if(!items.length)return "";
+      return `<div class="day"><div class="daytitle"><strong>${day}</strong><span class="tag">${items.length} пункт.</span></div>${items.map(p=>`<div class="entry"><div class="details">${p.time?`<small>${safeText(p.time)}</small>`:""}<strong>${safeText(p.task)}</strong></div><button class="danger" data-delete-plan="${safeText(p.id)}" aria-label="Удалить пункт">✕</button></div>`).join("")}</div>`;
+    }).join(""):'<div class="empty">План пока пуст.</div>';
+  }
+  $("entryDate").value=todayISO(); $("weekPicker").value=todayISO();
+  $("weekPicker").addEventListener("change",render);
+  $("entryForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const hours=Number($("entryHours").value);
+    if(!Number.isFinite(hours)||hours<=0||hours>24){alert("Укажи длительность от 0,25 до 24 часов.");return;}
+    state.entries.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name:$("entryName").value.trim(),type:$("entryType").value,category:$("entryCategory").value,date:$("entryDate").value,hours,note:$("entryNote").value.trim()});
+    save(); $("entryForm").reset(); $("entryDate").value=todayISO(); render();
+  });
+  $("planForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    state.plans.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),day:$("planDay").value,time:$("planTime").value,task:$("planTask").value.trim()});
+    save(); $("planForm").reset(); render();
+  });
+  document.addEventListener("click",e=>{
+    const entry=e.target.closest("[data-delete-entry]");
+    const plan=e.target.closest("[data-delete-plan]");
+    if(entry){state.entries=state.entries.filter(x=>String(x.id)!==entry.dataset.deleteEntry);save();render();}
+    if(plan){state.plans=state.plans.filter(x=>String(x.id)!==plan.dataset.deletePlan);save();render();}
+  });
+  document.querySelectorAll("nav button").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b===btn));
+    document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===btn.dataset.page));
+    if(btn.dataset.page==="news"&&!newsItems.length)loadNews();
+  }));
+  const newsConfig={
+    football:["Football","football latest news"],
+    armwrestling:["Armwrestling","armwrestling latest news"],
+    mma:["MMA","MMA UFC latest news"],
+    boxing:["Boxing","boxing latest news"],
+    basketball:["Basketball","NBA basketball latest news"],
+    tennis:["Tennis","tennis latest news"],
+    f1:["Formula 1","Formula 1 latest news"]
+  };
+  async function getNews(key){
+    const [label,query]=newsConfig[key];
+    const rss=encodeURIComponent(`https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`);
+    const url=`https://api.rss2json.com/v1/api.json?rss_url=${rss}`;
+    const response=await fetch(url);
+    if(!response.ok)throw new Error("Не удалось подключиться к новостному сервису.");
+    const data=await response.json();
+    if(data.status!=="ok")throw new Error("Новостной сервис вернул ошибку.");
+    return (data.items||[]).slice(0,12).map(x=>({sport:label,title:x.title,link:x.link,date:x.pubDate,source:x.author||"Google News"}));
+  }
+  function renderNews(){
+    const filter=$("sportFilter").value;
+    const items=(filter==="all"?newsItems:newsItems.filter(n=>n.key===filter));
+    $("newsList").innerHTML=items.length?items.map(n=>`<div class="news"><a href="${safeText(n.link)}" target="_blank" rel="noopener noreferrer">${safeText(n.title)}</a><small>${safeText(n.sport)} • ${safeText(n.source)} • ${safeText(n.date)}</small></div>`).join(""):'<div class="empty">Новостей нет. Попробуй обновить ленту позже.</div>';
+  }
+  async function loadNews(){
+    $("newsStatus").textContent="Загружаем свежие новости...";
+    $("newsList").innerHTML="";
+    const keys=Object.keys(newsConfig);
+    try{
+      const results=await Promise.all(keys.map(async key=>(await getNews(key)).map(n=>({...n,key}))));
+      newsItems=results.flat().sort((a,b)=>new Date(b.date)-new Date(a.date));
+      $("newsStatus").textContent=`Загружено новостей: ${newsItems.length}`;
+      renderNews();
+    }catch(err){
+      $("newsStatus").textContent="Не удалось загрузить новости. Проверь интернет или попробуй позже. "+err.message;
+    }
+  }
+  $("refreshNews").addEventListener("click",loadNews);
+  $("sportFilter").addEventListener("change",renderNews);
+  $("exportBtn").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify({app:"Training Tracker",version:1,exportedAt:new Date().toISOString(),...state},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="training-tracker-backup.json";a.click();URL.revokeObjectURL(url);
+  });
+  $("importBtn").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      if(!Array.isArray(data.entries)||!Array.isArray(data.plans))throw new Error();
+      if(!confirm("Импорт заменит текущие записи и план. Продолжить?"))return;
+      state={entries:data.entries,plans:data.plans};save();render();alert("Резервная копия импортирована.");
+    }catch{alert("Не удалось прочитать файл резервной копии.");}
+    e.target.value="";
+  });
+  $("clearBtn").addEventListener("click",()=>{
+    if(confirm("Точно удалить все тренировки и пункты плана на этом устройстве?")){
+      state={entries:[],plans:[]};save();render();
+    }
+  });
+  $("installHelp").addEventListener("click",()=>alert("Android: Chrome → меню ⋮ → Установить приложение / Добавить на главный экран.\n\niPhone: Safari → Поделиться → На экран Домой.\n\nСайт должен быть опубликован по HTTPS."));
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").style.display="block";});
+  $("installBtn").addEventListener("click",async()=>{
+    if(!deferredInstall)return;
+    deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").style.display="none";
+  });
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+  render();
+})();
+</script>
+</body>
+</html>
